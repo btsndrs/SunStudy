@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SunStudy — Solar Shading Analysis</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f0a500" stroke-width="2">
+        <circle cx="12" cy="12" r="4"/>
+        <line x1="12" y1="2" x2="12" y2="5"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="2" y1="12" x2="5" y2="12"/>
+        <line x1="19" y1="12" x2="22" y2="12"/>
+        <line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/>
+        <line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/>
+        <line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/>
+        <line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/>
+      </svg>
+      SunStudy
+    </div>
+    <div class="sun-info">
+      <div class="sun-info-item">
+        <span class="sun-info-label">TIME</span>
+        <span class="sun-info-value" id="sun-time">12:00</span>
+      </div>
+      <div class="sun-info-item">
+        <span class="sun-info-label">DATE</span>
+        <span class="sun-info-value" id="sun-date">—</span>
+      </div>
+      <div class="sun-info-item">
+        <span class="sun-info-label">ALTITUDE</span>
+        <span class="sun-info-value" id="sun-alt">—</span>
+      </div>
+      <div class="sun-info-item">
+        <span class="sun-info-label">AZIMUTH</span>
+        <span class="sun-info-value" id="sun-az">—</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-primary" id="upload-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Upload Model
+      </button>
+      <input type="file" id="file-input" accept=".glb,.gltf,.obj" hidden>
+    </div>
+  </header>
+
+  <!-- Right panel -->
+  <aside class="panel" id="panel">
+    <button class="panel-toggle" id="panel-toggle" title="Toggle panel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+
+    <div class="panel-content">
+
+      <div class="panel-section">
+        <h3 class="section-title">Location</h3>
+        <div class="field-row">
+          <div class="field-group">
+            <label>Latitude</label>
+            <input type="number" id="lat" value="47.4979" step="0.0001" min="-90" max="90">
+          </div>
+          <div class="field-group">
+            <label>Longitude</label>
+            <input type="number" id="lng" value="19.0402" step="0.0001" min="-180" max="180">
+          </div>
+        </div>
+        <button class="btn-secondary" id="geo-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+            <line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+          </svg>
+          Use My Location
+        </button>
+        <select id="preset-location" class="select-input">
+          <option value="">— Preset Cities —</option>
+          <option value="40.7128,-74.0060">New York, USA</option>
+          <option value="51.5074,-0.1278">London, UK</option>
+          <option value="48.8566,2.3522">Paris, France</option>
+          <option value="52.5200,13.4050">Berlin, Germany</option>
+          <option value="35.6762,139.6503">Tokyo, Japan</option>
+          <option value="-33.8688,151.2093">Sydney, Australia</option>
+          <option value="25.2048,55.2708">Dubai, UAE</option>
+          <option value="47.4979,19.0402">Budapest, Hungary</option>
+          <option value="64.1466,-21.9426">Reykjavik, Iceland</option>
+          <option value="1.3521,103.8198">Singapore</option>
+          <option value="-22.9068,-43.1729">Rio de Janeiro, Brazil</option>
+        </select>
+      </div>
+
+      <div class="panel-section">
+        <h3 class="section-title">Date</h3>
+        <input type="date" id="date-input" value="2026-03-21" class="date-input">
+        <div class="preset-dates">
+          <button class="date-preset" data-date="2026-03-20">Spring Eq.</button>
+          <button class="date-preset" data-date="2026-06-21">Summer Sol.</button>
+          <button class="date-preset" data-date="2026-09-22">Autumn Eq.</button>
+          <button class="date-preset" data-date="2026-12-21">Winter Sol.</button>
+        </div>
+      </div>
+
+      <div class="panel-section" id="model-transform-section" style="display:none">
+        <h3 class="section-title">Model Rotation</h3>
+        <div class="rotation-grid">
+          <span class="axis-label">X</span>
+          <button class="rot-btn" data-axis="x" data-dir="-1" title="Rotate -90° around X">−90°</button>
+          <button class="rot-btn" data-axis="x" data-dir="1"  title="Rotate +90° around X">+90°</button>
+
+          <span class="axis-label">Y</span>
+          <button class="rot-btn" data-axis="y" data-dir="-1" title="Rotate -90° around Y">−90°</button>
+          <button class="rot-btn" data-axis="y" data-dir="1"  title="Rotate +90° around Y">+90°</button>
+
+          <span class="axis-label">Z</span>
+          <button class="rot-btn" data-axis="z" data-dir="-1" title="Rotate -90° around Z">−90°</button>
+          <button class="rot-btn" data-axis="z" data-dir="1"  title="Rotate +90° around Z">+90°</button>
+        </div>
+        <div class="rotation-readout" id="rot-readout">X 0°&nbsp;&nbsp;Y 0°&nbsp;&nbsp;Z 0°</div>
+        <button class="btn-secondary" id="reset-rotation-btn">Reset Rotation</button>
+      </div>
+
+      <div class="panel-section">
+        <h3 class="section-title">Sun Times</h3>
+        <div id="sun-times" class="sun-times-display"></div>
+      </div>
+
+      <div class="panel-section">
+        <h3 class="section-title">Display</h3>
+        <div class="toggle-list">
+          <label class="toggle-item">
+            <input type="checkbox" id="show-grid" checked>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            Ground Grid
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="show-path">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            Sun Path Arc
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="show-compass" checked>
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            Compass
+          </label>
+        </div>
+        <div class="slider-row">
+          <label>Shadow Softness</label>
+          <input type="range" id="shadow-radius" min="1" max="20" value="3" class="range-input">
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- Time scrubber -->
+  <div class="time-bar">
+    <button id="play-btn" class="play-btn" title="Play/Pause">
+      <svg id="play-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+      <svg id="pause-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+        <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+      </svg>
+    </button>
+
+    <div class="scrubber-wrap">
+      <div class="scrubber-track">
+        <div id="daylight-zone" class="daylight-zone"></div>
+        <div id="golden-zone-am" class="golden-zone"></div>
+        <div id="golden-zone-pm" class="golden-zone"></div>
+        <input type="range" id="time-slider" min="0" max="1439" value="720" step="1" class="time-range">
+      </div>
+      <div class="time-labels">
+        <span>0h</span>
+        <span>6h</span>
+        <span>12h</span>
+        <span>18h</span>
+        <span>24h</span>
+      </div>
+    </div>
+
+    <select id="speed-select" class="speed-select" title="Animation speed">
+      <option value="1">1×</option>
+      <option value="5">5×</option>
+      <option value="10" selected>10×</option>
+      <option value="30">30×</option>
+      <option value="60">60×</option>
+    </select>
+  </div>
+
+  <!-- Drop overlay -->
+  <div class="drop-overlay" id="drop-overlay">
+    <div class="drop-message">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#f0a500" stroke-width="1.5">
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+        <line x1="12" y1="22.08" x2="12" y2="12"/>
+      </svg>
+      <p>Drop your 3D model</p>
+      <small>GLB · GLTF · OBJ</small>
+    </div>
+  </div>
+
+  <!-- Loading spinner -->
+  <div class="loading-overlay" id="loading-overlay" style="display:none">
+    <div class="spinner"></div>
+    <p id="loading-text">Loading model…</p>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
